@@ -159,7 +159,7 @@ Run `npm test`, `npm run lint` and `npm run typecheck` before claiming any chang
 - Pages is configured as **workflow-built** (`build_type: "workflow"`, source branch `main`), so the site is served from the Actions artifact, not from files committed to the repo.
 - **Live and verified 2026-11-07:** `https://mgonzalvez.github.io/dealwithit/` returns 200; the hashed JS/CSS, `sw.js`, `manifest.webmanifest`, deck icons and app icons all resolve.
 - `public/CNAME` still declares `dealwithit.gonzhome.us`, but that domain does not resolve (no DNS record yet). Until it is added at `gonzhome.us`, the working URL is the github.io one. The relative Vite base (`./`) means the same artifact works at either address.
-- Root cause of the long-running deploy failures: `package-lock.json` was generated on a machine whose npm registry is Apple's internal mirror (`npm.apple.com`, `artifacts.apple.com/artifactory/api/npm/npm-apple`), so `npm ci` on GitHub runners failed with `ENOTFOUND` — npm's generic "Exit handler never called!" crash was masking it. All 225 `resolved` URLs were normalized to `https://registry.npmjs.org/`, and the workflow now uses Node 24 with a proper `github-pages` deployment environment.
+- Root cause of the long-running deploy failures: `package-lock.json` was generated on a machine whose npm registry is a private corporate mirror, so `npm ci` on GitHub runners failed with `ENOTFOUND` — npm's generic "Exit handler never called!" crash was masking it. All 225 `resolved` URLs were normalized to `https://registry.npmjs.org/`, and the workflow now uses Node 24 with a proper `github-pages` deployment environment.
   After regenerating the lockfile locally, re-check the hosts before pushing:
   ```bash
   grep -o '"resolved": "https://[^"]*"' package-lock.json | sed 's|.*"https://\([^/]*\)/.*|\1|' | sort | uniq -c
@@ -170,6 +170,6 @@ Run `npm test`, `npm run lint` and `npm run typecheck` before claiming any chang
 
 Personal project — completely separate from Apple work.
 
-- `.npmrc` pins `registry=https://registry.npmjs.org`. Never let Apple's internal npm mirror (`npm.apple.com`, `artifacts.apple.com/artifactory/...`) end up in `package-lock.json`; GitHub Actions can't reach it and CI fails with `ENOTFOUND`.
+- `.npmrc` pins `registry=https://registry.npmjs.org`. Never let the work machine's default npm mirror end up in `package-lock.json`; GitHub Actions can't reach it and CI fails with `ENOTFOUND`.
 - Audit before pushing: `../scripts/check-registry.sh` (add `--fix` to normalize).
 - No work credentials, internal hostnames, proprietary assets, or confidential material in this repo.
